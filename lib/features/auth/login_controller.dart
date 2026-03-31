@@ -32,13 +32,18 @@ class LoginController extends ChangeNotifier {
     _setLoading(true);
 
     try {
+      debugPrint(' Login attempt: NIS=$trimmedNis');
       await _authService.login(nis: trimmedNis, password: password);
+      debugPrint('✅ Login success');
       return true;
     } on AuthException catch (e) {
+      debugPrint('❌ AuthException: ${e.message}');
       _errorMessage = e.message;
       return false;
     } catch (e) {
+      // Catch unexpected errors untuk debugging
       final String errorMsg = 'Terjadi kesalahan: ${e.toString()}';
+      debugPrint('❌ Unexpected error: $errorMsg');
       _errorMessage = errorMsg;
       return false;
     } finally {

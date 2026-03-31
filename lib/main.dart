@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'features/auth/auth_service.dart';
 import 'features/auth/login_page.dart';
 import 'features/dashboard/dashboard_page.dart';
+import 'features/onboarding/onboarding_page.dart';
+import 'features/welcome/welcome_page.dart';
 import 'services/api_service.dart';
 
 void main() {
@@ -22,39 +25,84 @@ class MyApp extends StatelessWidget {
       title: 'Presensi Siswa',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1A4B7F), // Warna biru sebagai primary
+        ),
         useMaterial3: true,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF1A4B7F),
+          foregroundColor: Colors.white,
+        ),
       ),
       home: AuthGate(authService: authService, apiService: apiService),
     );
   }
 }
 
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key, required this.authService, required this.apiService});
-
   final AuthService authService;
   final ApiService apiService;
 
   @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  bool _onboardingCompleted = false;
+  bool _hasSession = false;
+  bool _isCheckingState = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInitialState();
+  }
+
+  Future<void> _loadInitialState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
+    final hasValidSession = await widget.authService.hasValidSession();
+
+    if (!mounted) return;
+
+    setState(() {
+      _onboardingCompleted = hasSeenOnboarding;
+      _hasSession = hasValidSession;
+      _isCheckingState = false;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_isCheckingState) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
 
-    return FutureBuilder<bool>(
-      future: authService.hasToken(),
-      builder: (BuildContext context, AsyncSnapshot<bool> snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
-          );
-        }
+    // Jika belum lihat onboarding, tampilkan onboarding terlebih dulu
+    if (!_onboardingCompleted) {
+      return OnboardingPage(
+        authService: widget.authService,
+        apiService: widget.apiService,
+      );
+    }
 
-        if (snapshot.data == true) {
-          return DashboardPage(authService: authService, apiService: apiService);
-        }
+    // Setelah onboarding, selalu tampilkan welcome.
+    // Arah tombol tergantung apakah token sudah tersimpan.
+    return WelcomePage(
+      hasSession: _hasSession,
+      onGetStarted: () {
+        final destination = _hasSession
+            ? DashboardPage(authService: widget.authService, apiService: widget.apiService)
+            : LoginPage(authService: widget.authService, apiService: widget.apiService);
 
-        return LoginPage(authService: authService, apiService: apiService);
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => destination),
+        );
       },
     );
   }

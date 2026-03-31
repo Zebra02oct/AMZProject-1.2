@@ -83,6 +83,34 @@ class AuthService {
     return token != null && token.isNotEmpty;
   }
 
+  Future<bool> hasValidSession() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? token = prefs.getString(_tokenKey);
+
+    // Tidak ada token sama sekali
+    if (token == null || token.isEmpty) return false;
+
+    try {
+      // Cek token ke backend; ApiService sudah menyisipkan bearer
+      await _apiService.get('/me');
+      return true;
+    } on DioException catch (e) {
+      // Jika token invalid/expired atau akun sudah tidak ada, hapus token lokal
+      final status = e.response?.statusCode;
+      if (status == 401 || status == 404) {
+        await logout();
+        return false;
+      }
+
+      // Untuk error lain (jaringan/timeouts), fallback ke status token lokal
+      return true;
+    } catch (_) {
+      // Jika ada error tak terduga, tetap anggap perlu login ulang
+      await logout();
+      return false;
+    }
+  }
+
   Future<void> logout() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);

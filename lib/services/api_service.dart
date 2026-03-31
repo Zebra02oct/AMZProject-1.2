@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   // IP laptop aktif di network saat ini (update jika IP berubah).
-  static const String _defaultLanBaseUrl = 'http://10.239.112.131:8000/api';
+  static const String _defaultLanBaseUrl = 'http://192.168.8.155:8000/api';
   static const String _androidEmulatorBaseUrl = 'http://10.0.2.2:8000/api';
   static const String _localBaseUrl = 'http://127.0.0.1:8000/api';
   static const bool _useMockApi = bool.fromEnvironment(

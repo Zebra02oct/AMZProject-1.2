@@ -26,6 +26,8 @@ lib/
 │   │   ├── login_page.dart      # UI + Provider setup
 │   │   ├── login_controller.dart # ChangeNotifier + validation
 │   │   └── auth_service.dart    # API calls + token storage
+│   ├── onboarding/              # Onboarding module (Welcome, QR, GPS)
+│   │   └── onboarding_page.dart # 3-screen intro with animations
 │   ├── dashboard/               # Dashboard module (MVP)
 │   │   ├── dashboard_page.dart  # UI + navigation
 │   │   ├── dashboard_controller.dart # State management

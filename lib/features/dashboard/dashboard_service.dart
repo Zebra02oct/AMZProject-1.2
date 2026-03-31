@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 
@@ -23,12 +22,22 @@ class UserData {
   factory UserData.fromJson(Map<String, dynamic> json) {
     // Ambil nested object siswa_data yang dikirim Laravel
     final siswaData = json['siswa_data'] as Map<String, dynamic>? ?? {};
+    final kelasField = json['kelas'] ?? siswaData['kelas'];
+    String kelasValue;
+
+    if (kelasField is Map<String, dynamic>) {
+      kelasValue = kelasField['nama']?.toString() ?? kelasField['name']?.toString() ?? '-';
+    } else if (kelasField != null) {
+      kelasValue = kelasField.toString();
+    } else {
+      // Fallback ke kelas_id jika backend hanya kirim id
+      kelasValue = siswaData['kelas_id']?.toString() ?? '-';
+    }
 
     return UserData(
       id: json['id'] as int? ?? 0,
       name: json['name'] as String? ?? 'Siswa',
-      // Karena kelas_id berupa angka, kita konversi ke String
-      kelas: siswaData['kelas_id']?.toString() ?? '-',
+      kelas: kelasValue,
       nis: siswaData['nis'] as String? ?? '-',
     );
   }
@@ -129,6 +138,19 @@ class AttendanceHistory {
         return 'Tidak Hadir';
       default:
         return 'Belum Presensi';
+    }
+  }
+
+  IconData getStatusIcon() {
+    switch (status.toLowerCase()) {
+      case 'hadir':
+        return Icons.check_circle;
+      case 'terlambat':
+        return Icons.schedule;
+      case 'tidak_hadir':
+        return Icons.cancel;
+      default:
+        return Icons.help;
     }
   }
 }
