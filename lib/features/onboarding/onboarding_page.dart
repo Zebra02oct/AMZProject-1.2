@@ -122,7 +122,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF757575),
+                              color: AppColors.textSecondary,
                             ),
                           ),
                         )
@@ -524,7 +524,7 @@ class __QrCodeFeaturePageState extends State<_QrCodeFeaturePage>
                           Expanded(
                             child: Container(
                               decoration: BoxDecoration(
-                                color: const Color(0xFF1A4B7F),
+                                color: AppColors.primaryBlueDark,
                                 borderRadius: const BorderRadius.only(
                                   bottomLeft: Radius.circular(14),
                                   bottomRight: Radius.circular(14),
@@ -873,4 +873,3 @@ class _GridPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GridPainter oldDelegate) => false;
 }
-

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_colors.dart';
+
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key, required this.onGetStarted, this.hasSession = false});
 
@@ -63,8 +65,8 @@ class _WelcomePageState extends State<WelcomePage> with TickerProviderStateMixin
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF1A4B7F), // Biru
-              const Color(0xFF2E5FA3),
+              AppColors.primaryBlue,
+              AppColors.primaryBlueDark,
             ],
           ),
         ),
@@ -102,7 +104,7 @@ class _WelcomePageState extends State<WelcomePage> with TickerProviderStateMixin
                               width: 100,
                               height: 100,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFD4A574), // Emas
+                                color: AppColors.primaryBlueLight,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -207,8 +209,8 @@ class _WelcomePageState extends State<WelcomePage> with TickerProviderStateMixin
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
                                   colors: [
-                                    Color(0xFFC41E3A), // Merah
-                                    Color(0xFFE63946),
+                                    AppColors.primaryBlueLight,
+                                    AppColors.primaryBlue,
                                   ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
@@ -216,7 +218,7 @@ class _WelcomePageState extends State<WelcomePage> with TickerProviderStateMixin
                                 borderRadius: BorderRadius.circular(12),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFFC41E3A).withAlpha(100),
+                                    color: AppColors.primaryBlue.withAlpha(100),
                                     blurRadius: 20,
                                     offset: const Offset(0, 8),
                                   ),
@@ -285,4 +287,3 @@ class _WelcomePageState extends State<WelcomePage> with TickerProviderStateMixin
     );
   }
 }
-
