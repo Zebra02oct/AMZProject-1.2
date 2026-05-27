@@ -11,6 +11,7 @@ class DashboardController extends ChangeNotifier {
   UserData? _userData;
   AttendanceStatus? _todayStatus;
   List<AttendanceHistory> _recentHistory = <AttendanceHistory>[];
+  AttendanceScore? _attendanceScore; // STATE BARU
   bool _isLoading = false;
   String? _error;
 
@@ -18,8 +19,38 @@ class DashboardController extends ChangeNotifier {
   UserData? get userData => _userData;
   AttendanceStatus? get todayStatus => _todayStatus;
   List<AttendanceHistory> get recentHistory => _recentHistory;
+  List<AttendanceHistory> get todayHistory {
+    final DateTime referenceDay = _resolveReferenceDay();
+    return _recentHistory.where((AttendanceHistory item) {
+      final DateTime? itemDate = _tryParseDate(item.tanggal.isNotEmpty ? item.tanggal : item.waktuScan);
+      if (itemDate == null) return false;
+      return _isSameDay(itemDate, referenceDay);
+    }).toList();
+  }
+
+  AttendanceScore? get attendanceScore => _attendanceScore; // GETTER BARU
   bool get isLoading => _isLoading;
   String? get error => _error;
+
+  DateTime _resolveReferenceDay() {
+    final DateTime? fromTodayStatus = _tryParseDate(_todayStatus?.date ?? '');
+    return fromTodayStatus ?? DateTime.now();
+  }
+
+  DateTime? _tryParseDate(String raw) {
+    final String value = raw.trim();
+    if (value.isEmpty) return null;
+
+    try {
+      return DateTime.parse(value);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
 
   Future<void> loadDashboardData() async {
     _isLoading = true;
@@ -27,27 +58,33 @@ class DashboardController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      debugPrint('📊 [Dashboard] Loading user data...');
-      // Fetch user data
-      _userData = await _dashboardService.fetchUserData();
-      debugPrint('✅ [Dashboard] User data loaded: ${_userData?.name}');
+      try {
+        _userData = await _dashboardService.fetchUserData();
+      } on DashboardException catch (e) {
+        _error = e.message;
+      }
+      notifyListeners();
 
-      debugPrint('📊 [Dashboard] Loading today status...');
-      // Fetch today status
-      _todayStatus = await _dashboardService.fetchTodayStatus();
-      debugPrint('✅ [Dashboard] Today status: ${_todayStatus?.status}');
+      try {
+        _todayStatus = await _dashboardService.fetchTodayStatus();
+      } catch (e) {
+        // Silent failure for today status
+      }
+      notifyListeners();
 
-      debugPrint('📊 [Dashboard] Loading recent history...');
-      // Fetch recent history
-      _recentHistory = await _dashboardService.fetchRecentHistory();
-      debugPrint('✅ [Dashboard] Recent history loaded: ${_recentHistory.length} items');
+      try {
+        _recentHistory = await _dashboardService.fetchRecentHistory();
+      } catch (e) {
+        _recentHistory = <AttendanceHistory>[];
+      }
+      notifyListeners();
 
-      _error = null;
-    } on DashboardException catch (e) {
-      debugPrint('❌ [Dashboard] DashboardException: ${e.message}');
-      _error = e.message;
+      try {
+        _attendanceScore = await _dashboardService.fetchAttendanceScore();
+      } catch (e) {
+        // Silent failure for score
+      }
     } catch (e) {
-      debugPrint('❌ [Dashboard] Unexpected error: $e');
       _error = 'Terjadi kesalahan yang tidak terduga';
     } finally {
       _isLoading = false;
@@ -60,4 +97,3 @@ class DashboardController extends ChangeNotifier {
     notifyListeners();
   }
 }
-

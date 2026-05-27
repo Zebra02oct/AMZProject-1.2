@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import '../../services/api_service.dart';
 
 class ProfileException implements Exception {
@@ -26,27 +26,70 @@ class UserProfileData {
   final String address;
 
   factory UserProfileData.fromJson(Map<String, dynamic> json) {
-    final siswaData = json['siswa_data'] as Map<String, dynamic>? ?? {};
-    final kelasField = json['kelas'] ?? siswaData['kelas'];
-    String kelasValue;
+    Map<String, dynamic>? asMap(dynamic v) {
+      if (v is Map<String, dynamic>) return v;
+      if (v is Map) return v.map((k, value) => MapEntry(k.toString(), value));
+      return null;
+    }
 
-    if (kelasField is Map<String, dynamic>) {
-      kelasValue = kelasField['nama']?.toString() ?? kelasField['name']?.toString() ?? '-';
-    } else if (kelasField != null) {
-      kelasValue = kelasField.toString();
-    } else {
-      // Fallback ke kelas_id jika backend hanya kirim id
-      kelasValue = siswaData['kelas_id']?.toString() ?? '-';
+    final Map<String, dynamic> siswaData =
+        asMap(json['siswa_data']) ?? asMap(json['siswa']) ?? asMap(json['siswaData']) ?? <String, dynamic>{};
+
+    String pickString(List<dynamic> keys, Map<String, dynamic> source, [Map<String, dynamic>? fallback]) {
+      final normalizedKeys = keys.map((k) => k.toString().toLowerCase()).toList();
+
+      dynamic from(Map<String, dynamic> input) {
+        final normalizedInput = <String, dynamic>{};
+        for (final entry in input.entries) {
+          normalizedInput[entry.key.toString().toLowerCase()] = entry.value;
+        }
+
+        for (final key in normalizedKeys) {
+          final val = normalizedInput[key];
+          if (val != null && val.toString().trim().isNotEmpty) return val;
+        }
+        return null;
+      }
+
+      final sourceValue = from(source);
+      if (sourceValue != null) return sourceValue.toString();
+
+      if (fallback != null) {
+        final fallbackValue = from(fallback);
+        if (fallbackValue != null) return fallbackValue.toString();
+      }
+      return '-';
+    }
+
+    final nis = pickString(['nis', 'nisn', 'no_induk', 'nis_siswa'], siswaData, json);
+    final phone = pickString(['phone', 'telepon', 'no_telp', 'hp'], siswaData, json);
+    final address = pickString(['address', 'alamat'], siswaData, json);
+
+    String kelasStr = '-';
+    if (siswaData.containsKey('nama_kelas') && siswaData['nama_kelas'] != null) {
+      kelasStr = siswaData['nama_kelas'].toString();
+    } else if (siswaData.containsKey('kelas') && siswaData['kelas'] != null) {
+      final kelasObj = asMap(siswaData['kelas']);
+      if (kelasObj != null) {
+        kelasStr = (kelasObj['nama_kelas'] ?? kelasObj['name'] ?? kelasObj['nama'] ?? '').toString();
+        if (kelasStr.isEmpty && kelasObj['id'] != null) kelasStr = kelasObj['id'].toString();
+      } else {
+        kelasStr = siswaData['kelas'].toString();
+      }
+    } else if (siswaData['kelas_id'] != null) {
+      kelasStr = siswaData['kelas_id'].toString();
+    } else if (json['kelas_id'] != null) {
+      kelasStr = json['kelas_id'].toString();
     }
 
     return UserProfileData(
       id: json['id'] as int? ?? 0,
-      name: json['name'] as String? ?? '-',
+      name: json['name'] as String? ?? 'Siswa',
       email: json['email'] as String? ?? '-',
-      nis: siswaData['nis'] as String? ?? '-',
-      kelas: kelasValue,
-      phone: siswaData['phone'] as String? ?? '-',
-      address: siswaData['address'] as String? ?? '-',
+      nis: nis,
+      phone: phone,
+      address: address,
+      kelas: kelasStr.isNotEmpty ? kelasStr : '-',
     );
   }
 }
@@ -56,26 +99,76 @@ class ProfileService {
 
   final ApiService _apiService;
 
+  Map<String, dynamic> _asMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) {
+      return value.map((dynamic key, dynamic v) => MapEntry(key.toString(), v));
+    }
+    return <String, dynamic>{};
+  }
+
+  Future<dynamic> _getWithFallback(List<String> paths) async {
+    Object? lastError;
+
+    for (final String path in paths) {
+      try {
+        return await _apiService.get(path);
+      } catch (e) {
+        lastError = e;
+      }
+    }
+
+    if (lastError is Exception) throw lastError;
+    throw ProfileException('Gagal mengambil data profile');
+  }
+
   Future<UserProfileData> fetchUserProfile() async {
     try {
-      debugPrint('🌐 [Profile] Fetching user profile...');
-      
-      final dynamic response = await _apiService.get('/me');
+      final dynamic response = await _getWithFallback(<String>['/profile', '/auth/me', '/me']);
 
-      if (response is! Map<String, dynamic>) {
+      final Map<String, dynamic> responseMap = _asMap(response);
+      if (responseMap.isEmpty) {
         throw ProfileException('Response format tidak sesuai');
       }
 
-      final data = response['user'] as Map<String, dynamic>?;
-      if (data == null) {
+      final Map<String, dynamic> responseData = _asMap(responseMap['data']);
+      final Map<String, dynamic> data = _asMap(responseMap['profile']).isNotEmpty
+          ? _asMap(responseMap['profile'])
+          : (_asMap(responseData['profile']).isNotEmpty
+              ? _asMap(responseData['profile'])
+              : (_asMap(responseMap['user']).isNotEmpty
+                  ? _asMap(responseMap['user'])
+                  : (_asMap(responseData['user']).isNotEmpty ? _asMap(responseData['user']) : responseData)));
+
+      if (data.isEmpty) {
         throw ProfileException('Data profile tidak ditemukan');
       }
 
       final profile = UserProfileData.fromJson(data);
-      debugPrint('📦 [Profile] Profile loaded: ${profile.name}');
       return profile;
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        throw ProfileException('Tidak dapat terhubung ke server');
+      }
+
+      if (e.response?.statusCode == 401) {
+        throw ProfileException('Sesi Anda berakhir, silakan login kembali');
+      }
+
+      if (e.response?.statusCode == 403) {
+        throw ProfileException('Anda tidak memiliki akses ke profile');
+      }
+
+      if (e.response?.statusCode == 404) {
+        throw ProfileException('Endpoint profile tidak ditemukan di server');
+      }
+
+      final backendMessage = e.response?.data is Map ? e.response?.data['message'] : null;
+      throw ProfileException(backendMessage?.toString() ?? 'Gagal mengambil data profile');
     } catch (e) {
-      debugPrint('❌ [Profile] Error: $e');
+      if (e is ProfileException) rethrow;
       throw ProfileException('Gagal mengambil data profile');
     }
   }
@@ -85,8 +178,6 @@ class ProfileService {
     required String newPassword,
   }) async {
     try {
-      debugPrint('🌐 [Profile] Changing password...');
-
       if (newPassword.length < 6) {
         throw ProfileException('Password minimal 6 karakter');
       }
@@ -99,28 +190,26 @@ class ProfileService {
           'new_password_confirmation': newPassword,
         },
       );
-
-      debugPrint('✅ [Profile] Password changed successfully');
-    } catch (e) {
-      debugPrint('❌ [Profile] Error: $e');
-      if (e.toString().contains('401')) {
-        throw ProfileException('Password lama tidak sesuai');
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 400) {
+        throw ProfileException('Password lama yang Anda masukkan salah.');
       }
-      throw ProfileException('Gagal mengubah password');
+      if (e.response?.statusCode == 422) {
+        final msg = e.response?.data?['message'];
+        throw ProfileException(msg?.toString() ?? 'Validasi input gagal.');
+      }
+
+      throw ProfileException('Gagal mengubah password. Silakan coba lagi.');
+    } catch (e) {
+      throw ProfileException('Terjadi kesalahan sistem atau koneksi.');
     }
   }
 
   Future<void> logout() async {
     try {
-      debugPrint('🌐 [Profile] Logging out...');
-      
       await _apiService.post('/logout', data: {});
-      
-      debugPrint('✅ [Profile] Logout successful');
     } catch (e) {
-      debugPrint('❌ [Profile] Error: $e');
-      // Continue logout even if API fails
+      // Tetap lanjutkan proses logout lokal meskipun API gagal
     }
   }
 }
-

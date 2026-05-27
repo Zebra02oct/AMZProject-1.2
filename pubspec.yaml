@@ -39,7 +39,7 @@ dependencies:
   mobile_scanner: ^3.5.0
 
   # GPS Location - geolocator untuk mendapatkan lokasi GPS
-  geolocator: ^11.0.0
+  # geolocator: ^11.0.0  # removed - GPS functionality disabled per user request
 
   # API - dio untuk HTTP requests
   dio: ^5.4.0

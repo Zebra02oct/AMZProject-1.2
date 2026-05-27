@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/api_service.dart';
+import '../../core/app_colors.dart';
 import '../auth/auth_service.dart';
 import '../auth/login_page.dart';
 import 'profile_controller.dart';
@@ -19,7 +20,6 @@ class ProfilePage extends StatelessWidget {
       providers: [
         Provider<ProfileService>(create: (_) => ProfileService(apiService: apiService)),
         ChangeNotifierProvider<ProfileController>(
-          // Use the provider-aware context so ProfileService is already in scope
           create: (context) => ProfileController(
             profileService: context.read<ProfileService>(),
           )..loadUserProfile(),
@@ -47,6 +47,8 @@ class _ProfileViewState extends State<_ProfileView> {
       appBar: AppBar(
         title: const Text('Profil Saya'),
         elevation: 0,
+        backgroundColor: AppColors.primaryBlue,
+        foregroundColor: Colors.white,
       ),
       body: Consumer<ProfileController>(
         builder: (context, controller, _) {
@@ -93,16 +95,16 @@ class _ProfileViewState extends State<_ProfileView> {
 
           return CustomScrollView(
             slivers: [
-              // Profile Header
+              // Profile Header (gradient lebih lembut, avatar dengan Hero dan elevation)
               SliverToBoxAdapter(
                 child: Container(
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        const Color(0xFF1A4B7F),
-                        const Color(0xFF2E5FA3),
+                        Color(0xFFEAF7FF),
+                        Color(0xFFF7FBFF),
                       ],
                     ),
                   ),
@@ -110,32 +112,32 @@ class _ProfileViewState extends State<_ProfileView> {
                     padding: const EdgeInsets.all(24),
                     child: Column(
                       children: [
-                        // Avatar
-                        Container(
-                          width: 100,
-                          height: 100,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withAlpha(25),
-                            border: Border.all(
-                              color: Colors.white.withAlpha(100),
-                              width: 3,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(50),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Center(
-                            child: Text(
-                              _getAvatarInitial(user.name),
-                              style: const TextStyle(
-                                fontSize: 40,
-                                fontWeight: FontWeight.bold,
+                        // Avatar dengan Hero untuk transisi ke halaman lain
+                        Hero(
+                          tag: 'profile-avatar',
+                          child: Material(
+                            color: Colors.transparent,
+                            child: Container(
+                              width: 100,
+                              height: 100,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
                                 color: Colors.white,
+                                border: Border.all(
+                                  color: AppColors.primaryBlue.withAlpha(60),
+                                  width: 3,
+                                ),
+                                boxShadow: AppColors.elevatedShadow,
+                              ),
+                              child: Center(
+                                child: Text(
+                                  _getAvatarInitial(user.name),
+                                  style: const TextStyle(
+                                    fontSize: 40,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF0EA5E9),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -149,7 +151,7 @@ class _ProfileViewState extends State<_ProfileView> {
                           style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: Color(0xFF1E293B),
                           ),
                         ),
 
@@ -165,17 +167,17 @@ class _ProfileViewState extends State<_ProfileView> {
                                 vertical: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withAlpha(25),
+                                color: AppColors.surfaceWhite,
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                  color: Colors.white.withAlpha(50),
+                                  color: AppColors.border,
                                 ),
                               ),
                               child: Text(
                                 'NIS: ${user.nis}',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.white.withAlpha(220),
+                                  color: AppColors.textPrimary.withAlpha(220),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -187,17 +189,17 @@ class _ProfileViewState extends State<_ProfileView> {
                                 vertical: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withAlpha(25),
+                                color: AppColors.surfaceWhite,
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                  color: Colors.white.withAlpha(50),
+                                  color: AppColors.border,
                                 ),
                               ),
                               child: Text(
                                 'Kelas: ${user.kelas}',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.white.withAlpha(220),
+                                  color: AppColors.textPrimary.withAlpha(220),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -227,7 +229,6 @@ class _ProfileViewState extends State<_ProfileView> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Profile Info Cards
                       _buildProfileInfoCard(
                         icon: Icons.person_outline,
                         label: 'Nama Lengkap',
@@ -286,16 +287,14 @@ class _ProfileViewState extends State<_ProfileView> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Change Password Button
                       _buildActionButton(
                         icon: Icons.lock_outline,
                         label: 'Ganti Password',
-                        onPressed: () => _showChangePasswordDialog(context),
+                        onPressed: () => _showChangePasswordDialog(context), // Menggunakan context utama
                         color: const Color(0xFF2196F3),
                       ),
                       const SizedBox(height: 12),
 
-                      // Logout Button
                       _buildActionButton(
                         icon: Icons.logout,
                         label: 'Logout',
@@ -307,9 +306,8 @@ class _ProfileViewState extends State<_ProfileView> {
                 ),
               ),
 
-              // Bottom padding
-              SliverToBoxAdapter(
-                child: const SizedBox(height: 24),
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 24),
               ),
             ],
           );
@@ -432,169 +430,262 @@ class _ProfileViewState extends State<_ProfileView> {
     );
   }
 
-  void _showChangePasswordDialog(BuildContext context) {
+  void _showChangePasswordDialog(BuildContext mainContext) {
+    // 🚨 BACA PROVIDER DI SINI (Memakai context utama dari ProfilePage)
+    final profileController = mainContext.read<ProfileController>();
+    profileController.clearError();
+
     final oldPasswordController = TextEditingController();
     final newPasswordController = TextEditingController();
     final confirmPasswordController = TextEditingController();
+
     bool obscureOld = true;
     bool obscureNew = true;
     bool obscureConfirm = true;
+    bool isSubmitting = false; // State untuk animasi loading
 
     showDialog(
-      context: context,
-      builder: (BuildContext context) {
+      context: mainContext,
+      barrierDismissible: false, // Dialog tidak bisa ditutup sembarangan saat loading
+      builder: (BuildContext dialogContext) {
         return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: const Text('Ganti Password'),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: oldPasswordController,
-                      obscureText: obscureOld,
-                      decoration: InputDecoration(
-                        labelText: 'Password Lama',
-                        hintText: 'Masukkan password lama',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(() => obscureOld = !obscureOld),
-                          icon: Icon(
-                            obscureOld ? Icons.visibility_off : Icons.visibility,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: newPasswordController,
-                      obscureText: obscureNew,
-                      decoration: InputDecoration(
-                        labelText: 'Password Baru',
-                        hintText: 'Masukkan password baru (min 6 karakter)',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(() => obscureNew = !obscureNew),
-                          icon: Icon(
-                            obscureNew ? Icons.visibility_off : Icons.visibility,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: confirmPasswordController,
-                      obscureText: obscureConfirm,
-                      decoration: InputDecoration(
-                        labelText: 'Konfirmasi Password',
-                        hintText: 'Masukkan ulang password baru',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(() => obscureConfirm = !obscureConfirm),
-                          icon: Icon(
-                            obscureConfirm ? Icons.visibility_off : Icons.visibility,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Batal'),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    if (newPasswordController.text != confirmPasswordController.text) {
-                      if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Password baru tidak cocok'),
-                          backgroundColor: Color(0xFFE63946),
-                        ),
-                      );
-                      return;
-                    }
+           builder: (stateContext, setState) {
+             return AlertDialog(
+               title: const Text('Ganti Password'),
+               shape: RoundedRectangleBorder(
+                 borderRadius: BorderRadius.circular(20),
+               ),
+               backgroundColor: Colors.white,
+               surfaceTintColor: Colors.white,
+               content: SingleChildScrollView(
+                 child: Column(
+                   mainAxisSize: MainAxisSize.min,
+                   children: [
+                     TextField(
+                       controller: oldPasswordController,
+                       obscureText: obscureOld,
+                       enabled: !isSubmitting,
+                       decoration: InputDecoration(
+                         labelText: 'Password Lama',
+                         hintText: 'Masukkan password lama',
+                         border: OutlineInputBorder(
+                           borderRadius: BorderRadius.circular(12),
+                         ),
+                         enabledBorder: OutlineInputBorder(
+                           borderRadius: BorderRadius.circular(12),
+                           borderSide: BorderSide(color: AppColors.border.withValues(alpha: 0.7)),
+                         ),
+                         focusedBorder: OutlineInputBorder(
+                           borderRadius: BorderRadius.circular(12),
+                           borderSide: BorderSide(color: AppColors.primaryBlue, width: 2),
+                         ),
+                         labelStyle: TextStyle(color: AppColors.textSecondary),
+                         suffixIcon: IconButton(
+                           onPressed: () => setState(() => obscureOld = !obscureOld),
+                           icon: Icon(
+                             obscureOld ? Icons.visibility_off : Icons.visibility,
+                             color: AppColors.primaryBlue,
+                           ),
+                         ),
+                       ),
+                     ),
+                     const SizedBox(height: 16),
+                     TextField(
+                       controller: newPasswordController,
+                       obscureText: obscureNew,
+                       enabled: !isSubmitting,
+                       decoration: InputDecoration(
+                         labelText: 'Password Baru',
+                         hintText: 'Masukkan password baru (min 6 karakter)',
+                         border: OutlineInputBorder(
+                           borderRadius: BorderRadius.circular(12),
+                         ),
+                         enabledBorder: OutlineInputBorder(
+                           borderRadius: BorderRadius.circular(12),
+                           borderSide: BorderSide(color: AppColors.border.withValues(alpha: 0.7)),
+                         ),
+                         focusedBorder: OutlineInputBorder(
+                           borderRadius: BorderRadius.circular(12),
+                           borderSide: BorderSide(color: AppColors.primaryBlue, width: 2),
+                         ),
+                         labelStyle: TextStyle(color: AppColors.textSecondary),
+                         suffixIcon: IconButton(
+                           onPressed: () => setState(() => obscureNew = !obscureNew),
+                           icon: Icon(
+                             obscureNew ? Icons.visibility_off : Icons.visibility,
+                             color: AppColors.primaryBlue,
+                           ),
+                         ),
+                       ),
+                     ),
+                     const SizedBox(height: 16),
+                     TextField(
+                       controller: confirmPasswordController,
+                       obscureText: obscureConfirm,
+                       enabled: !isSubmitting,
+                       decoration: InputDecoration(
+                         labelText: 'Konfirmasi Password',
+                         hintText: 'Masukkan ulang password baru',
+                         border: OutlineInputBorder(
+                           borderRadius: BorderRadius.circular(12),
+                         ),
+                         enabledBorder: OutlineInputBorder(
+                           borderRadius: BorderRadius.circular(12),
+                           borderSide: BorderSide(color: AppColors.border.withValues(alpha: 0.7)),
+                         ),
+                         focusedBorder: OutlineInputBorder(
+                           borderRadius: BorderRadius.circular(12),
+                           borderSide: BorderSide(color: AppColors.primaryBlue, width: 2),
+                         ),
+                         labelStyle: TextStyle(color: AppColors.textSecondary),
+                         suffixIcon: IconButton(
+                           onPressed: () => setState(() => obscureConfirm = !obscureConfirm),
+                           icon: Icon(
+                             obscureConfirm ? Icons.visibility_off : Icons.visibility,
+                             color: AppColors.primaryBlue,
+                           ),
+                         ),
+                       ),
+                     ),
+                   ],
+                 ),
+               ),
+               actions: [
+                 TextButton(
+                   onPressed: isSubmitting ? null : () => Navigator.pop(dialogContext),
+                   child: Text(
+                     'Batal',
+                     style: TextStyle(
+                       color: AppColors.textSecondary,
+                       fontWeight: FontWeight.w600,
+                     ),
+                   ),
+                 ),
+                 ElevatedButton.icon(
+                   onPressed: isSubmitting
+                       ? null
+                       : () async {
+                     // Validasi UI Lokal
+                     if (newPasswordController.text != confirmPasswordController.text) {
+                       ScaffoldMessenger.of(mainContext).showSnackBar(
+                         SnackBar(
+                           content: const Text('Password baru tidak cocok'),
+                           backgroundColor: AppColors.error,
+                           behavior: SnackBarBehavior.floating,
+                         ),
+                       );
+                       return;
+                     }
 
-                    // Capture context, navigator, and scaffold before async
-                    final nav = Navigator.of(context);
-                    final messenger = ScaffoldMessenger.of(context);
-                    final profileController = context.read<ProfileController>();
+                     // Aktifkan Loading Animasi
+                     setState(() => isSubmitting = true);
 
-                    final success = await profileController.changePassword(
-                      oldPassword: oldPasswordController.text,
-                      newPassword: newPasswordController.text,
-                    );
+                     // Ambil properti dari context utama sebelum masuk ke fungsi async
+                     final nav = Navigator.of(dialogContext);
+                     final messenger = ScaffoldMessenger.of(mainContext);
 
-                    if (!mounted) return;
+                     // Tembak API
+                     final success = await profileController.changePassword(
+                       oldPassword: oldPasswordController.text,
+                       newPassword: newPasswordController.text,
+                     );
 
-                    if (success) {
-                      nav.pop();
-                      messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Password berhasil diubah'),
-                          backgroundColor: Color(0xFF4CAF50),
-                        ),
-                      );
-                    } else {
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text(profileController.errorMessage ?? 'Gagal mengubah password'),
-                          backgroundColor: const Color(0xFFE63946),
-                        ),
-                      );
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2196F3),
-                  ),
-                  child: const Text('Ubah Password'),
-                ),
-              ],
-            );
-          },
-        );
+                     if (!stateContext.mounted) return;
+
+                     // Matikan Loading Animasi
+                     setState(() => isSubmitting = false);
+
+                     if (success) {
+                       nav.pop(); // Tutup dialog
+                       messenger.showSnackBar(
+                         SnackBar(
+                           content: const Text('Password berhasil diubah'),
+                           backgroundColor: AppColors.success,
+                           behavior: SnackBarBehavior.floating,
+                         ),
+                       );
+                     } else {
+                       // Tampilkan pesan error dari backend
+                       messenger.showSnackBar(
+                         SnackBar(
+                           content: Text(profileController.errorMessage ?? 'Gagal mengubah password'),
+                           backgroundColor: AppColors.error,
+                           behavior: SnackBarBehavior.floating,
+                         ),
+                       );
+                     }
+                   },
+                   style: ElevatedButton.styleFrom(
+                     backgroundColor: AppColors.primaryBlue,
+                     foregroundColor: Colors.white,
+                     shape: RoundedRectangleBorder(
+                       borderRadius: BorderRadius.circular(10),
+                     ),
+                   ),
+                   icon: isSubmitting ? null : const Icon(Icons.check),
+                   label: isSubmitting
+                       ? SizedBox(
+                         width: 16,
+                         height: 16,
+                         child: CircularProgressIndicator(
+                           color: Colors.white,
+                           strokeWidth: 2.5,
+                         ),
+                       )
+                       : const Text(
+                         'Ubah Password',
+                         style: TextStyle(fontWeight: FontWeight.w700),
+                       ),
+                 ),
+               ],
+             );
+           },
+         );
       },
     );
   }
 
-  void _showLogoutDialog(BuildContext context, ProfileController controller) {
+  void _showLogoutDialog(BuildContext mainContext, ProfileController controller) {
     showDialog(
-      context: context,
-      builder: (BuildContext context) {
+      context: mainContext,
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Konfirmasi Logout'),
-          content: const Text('Apakah Anda yakin ingin keluar dari aplikasi?'),
+          title: Row(
+            children: [
+              Icon(Icons.info_outline, color: AppColors.primaryBlue, size: 28),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text('Konfirmasi Logout'),
+              ),
+            ],
+          ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          content: const Text(
+            'Apakah Anda yakin ingin keluar dari aplikasi?',
+            style: TextStyle(fontSize: 15, height: 1.5),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal'),
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(
+                'Batal',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-            ElevatedButton(
+            ElevatedButton.icon(
               onPressed: () async {
-                // Capture context and navigator before async
-                final nav = Navigator.of(context);
-                
+                final nav = Navigator.of(mainContext, rootNavigator: true);
+
                 await controller.logout();
                 await widget.authService.logout();
 
                 if (!mounted) return;
-                
+
                 nav.pushAndRemoveUntil(
                   MaterialPageRoute(
                     builder: (_) => LoginPage(
@@ -606,9 +697,17 @@ class _ProfileViewState extends State<_ProfileView> {
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE63946),
+                backgroundColor: AppColors.error,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-              child: const Text('Logout'),
+              icon: const Icon(Icons.logout),
+              label: const Text(
+                'Logout',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         );
@@ -625,4 +724,3 @@ class _ProfileViewState extends State<_ProfileView> {
     return name[0].toUpperCase();
   }
 }
-

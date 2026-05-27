@@ -23,13 +23,10 @@ class ProfileController extends ChangeNotifier {
 
     try {
       _userData = await _profileService.fetchUserProfile();
-      debugPrint('✅ [ProfileController] User profile loaded');
     } on ProfileException catch (e) {
       _errorMessage = e.message;
-      debugPrint('❌ [ProfileController] Error: ${e.message}');
     } catch (e) {
       _errorMessage = 'Terjadi kesalahan: ${e.toString()}';
-      debugPrint('❌ [ProfileController] Error: $e');
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -45,23 +42,10 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (oldPassword.isEmpty) {
-        _errorMessage = 'Password lama tidak boleh kosong';
-        notifyListeners();
-        return false;
-      }
-
-      if (newPassword.isEmpty) {
-        _errorMessage = 'Password baru tidak boleh kosong';
-        notifyListeners();
-        return false;
-      }
-
-      if (newPassword.length < 6) {
-        _errorMessage = 'Password minimal 6 karakter';
-        notifyListeners();
-        return false;
-      }
+      // Lempar validasi lokal sebagai Exception agar alurnya terpusat di Catch
+      if (oldPassword.isEmpty) throw ProfileException('Password lama tidak boleh kosong.');
+      if (newPassword.isEmpty) throw ProfileException('Password baru tidak boleh kosong.');
+      if (newPassword.length < 6) throw ProfileException('Password minimal 6 karakter.');
 
       await _profileService.changePassword(
         oldPassword: oldPassword,
@@ -69,16 +53,16 @@ class ProfileController extends ChangeNotifier {
       );
 
       _errorMessage = null;
-      debugPrint('✅ [ProfileController] Password changed successfully');
       return true;
+
     } on ProfileException catch (e) {
       _errorMessage = e.message;
-      debugPrint('❌ [ProfileController] Error: ${e.message}');
       return false;
+
     } catch (e) {
-      _errorMessage = 'Terjadi kesalahan: ${e.toString()}';
-      debugPrint('❌ [ProfileController] Error: $e');
+      _errorMessage = 'Terjadi kesalahan sistem: ${e.toString()}';
       return false;
+
     } finally {
       _isChangingPassword = false;
       notifyListeners();
@@ -88,16 +72,15 @@ class ProfileController extends ChangeNotifier {
   Future<void> logout() async {
     try {
       await _profileService.logout();
-      debugPrint('✅ [ProfileController] Logout successful');
     } catch (e) {
-      debugPrint('❌ [ProfileController] Logout error: $e');
-      // Continue logout even if error
+      // Tetap lanjutkan proses logout lokal meskipun API gagal
     }
   }
 
   void clearError() {
-    _errorMessage = null;
-    notifyListeners();
+    if (_errorMessage != null) {
+      _errorMessage = null;
+      notifyListeners();
+    }
   }
 }
-

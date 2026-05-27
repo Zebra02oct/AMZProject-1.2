@@ -52,7 +52,6 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
             onDetect: (capture) {
               final List<Barcode> barcodes = capture.barcodes;
               for (final barcode in barcodes) {
-                debugPrint('Barcode found! ${barcode.rawValue}');
                 setState(() {
                   scannedCode = barcode.rawValue;
                 });

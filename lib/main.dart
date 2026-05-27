@@ -8,6 +8,8 @@ import 'features/onboarding/onboarding_page.dart';
 import 'features/welcome/welcome_page.dart';
 import 'services/api_service.dart';
 
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 void main() {
   final apiService = ApiService();
   runApp(MyApp(authService: AuthService(apiService: apiService), apiService: apiService));
@@ -22,6 +24,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'Presensi Siswa',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -34,6 +37,11 @@ class MyApp extends StatelessWidget {
           foregroundColor: Colors.white,
         ),
       ),
+      // Definisikan rute untuk navigasi mudah (seperti di ApiService)
+      routes: {
+        '/login': (context) => LoginPage(authService: authService, apiService: apiService),
+        '/dashboard': (context) => DashboardPage(authService: authService, apiService: apiService),
+      },
       home: AuthGate(authService: authService, apiService: apiService),
     );
   }
@@ -47,25 +55,20 @@ class AuthGate extends StatefulWidget {
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
-
 class _AuthGateState extends State<AuthGate> {
   bool _onboardingCompleted = false;
   bool _hasSession = false;
   bool _isCheckingState = true;
-
   @override
   void initState() {
     super.initState();
     _loadInitialState();
   }
-
   Future<void> _loadInitialState() async {
     final prefs = await SharedPreferences.getInstance();
     final hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
     final hasValidSession = await widget.authService.hasValidSession();
-
     if (!mounted) return;
-
     setState(() {
       _onboardingCompleted = hasSeenOnboarding;
       _hasSession = hasValidSession;
@@ -82,17 +85,12 @@ class _AuthGateState extends State<AuthGate> {
         ),
       );
     }
-
-    // Jika belum lihat onboarding, tampilkan onboarding terlebih dulu
     if (!_onboardingCompleted) {
       return OnboardingPage(
         authService: widget.authService,
         apiService: widget.apiService,
       );
     }
-
-    // Setelah onboarding, selalu tampilkan welcome.
-    // Arah tombol tergantung apakah token sudah tersimpan.
     return WelcomePage(
       hasSession: _hasSession,
       onGetStarted: () {

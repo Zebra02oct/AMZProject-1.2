@@ -2,9 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/api_service.dart';
+import '../../core/app_colors.dart';
 import '../auth/auth_service.dart';
+import '../history/history_page.dart';
 import '../profile/profile_page.dart';
 import '../scan/scan_page.dart';
+import 'widgets/greeting_header.dart';
+import 'widgets/status_card.dart';
+import 'widgets/action_card.dart';
+import 'widgets/history_item.dart';
 import 'dashboard_controller.dart';
 import 'dashboard_service.dart';
 
@@ -18,18 +24,12 @@ class DashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        Provider<DashboardService>(
-          create: (_) => DashboardService(apiService: apiService),
-        ),
-        ChangeNotifierProvider<DashboardController>(
-          create: (context) {
-            final DashboardController controller = DashboardController(
-              dashboardService: context.read<DashboardService>(),
-            );
-            controller.loadDashboardData();
-            return controller;
-          },
-        ),
+        Provider<DashboardService>(create: (_) => DashboardService(apiService: apiService)),
+        ChangeNotifierProvider<DashboardController>(create: (context) {
+          final controller = DashboardController(dashboardService: context.read<DashboardService>());
+          controller.loadDashboardData();
+          return controller;
+        }),
       ],
       child: _DashboardView(authService: authService, apiService: apiService),
     );
@@ -48,153 +48,279 @@ class _DashboardView extends StatefulWidget {
 
 class _DashboardViewState extends State<_DashboardView> with TickerProviderStateMixin {
   int _selectedIndex = 0;
-  late AnimationController _fadeController;
+  int? _pressedNavIndex;
+  late AnimationController _pageAnimController;
   late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
+  late AnimationController _navItemAnimController;
 
   @override
   void initState() {
     super.initState();
-    _fadeController = AnimationController(
-      duration: const Duration(milliseconds: 800),
+    _pageAnimController = AnimationController(
       vsync: this,
+      duration: const Duration(milliseconds: 1000),
     );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeIn),
+    _fadeAnimation = CurvedAnimation(parent: _pageAnimController, curve: Curves.easeIn);
+    _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero)
+        .animate(CurvedAnimation(parent: _pageAnimController, curve: Curves.easeOutCubic));
+    _pageAnimController.forward();
+
+    _navItemAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
     );
-    _fadeController.forward();
+  }
+
+  void _updateNavigation(int newIndex) {
+    if (_selectedIndex != newIndex) {
+      _navItemAnimController.forward(from: 0.0);
+    }
+    setState(() => _selectedIndex = newIndex);
+  }
+
+  Future<void> _navigateToPage(Widget page, int pageIndex) async {
+    _updateNavigation(pageIndex);
+    await Future.delayed(const Duration(milliseconds: 80));
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => page),
+    );
+    // Animate back to Home with smooth transition
+    if (mounted) {
+      _updateNavigation(0);
+    }
   }
 
   @override
   void dispose() {
-    _fadeController.dispose();
+    _pageAnimController.dispose();
+    _navItemAnimController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final Color skyBlue = AppColors.primaryBlue;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard'),
-        elevation: 0,
-        backgroundColor: const Color(0xFF1A4B7F),
-      ),
-      body: Consumer<DashboardController>(
-        builder: (context, controller, _) {
-          if (controller.isLoading && controller.userData == null) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Memuat data...',
-                    style: TextStyle(color: Colors.grey[600], fontSize: 14),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          if (controller.error != null && controller.userData == null) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
-                  const SizedBox(height: 16),
-                  Text(
-                    controller.error ?? 'Terjadi kesalahan',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: controller.loadDashboardData,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Coba Lagi'),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          return FadeTransition(
-            opacity: _fadeAnimation,
-            child: _buildDashboard(context, controller),
+      backgroundColor: AppColors.scaffoldBackground,
+      body: Consumer<DashboardController>(builder: (context, controller, _) {
+        if (controller.isLoading && controller.userData == null) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: CircularProgressIndicator(color: skyBlue, strokeWidth: 3),
+                ),
+                const SizedBox(height: 16),
+                Text('Menyiapkan Dashboard...', style: TextStyle(color: Colors.grey[500], fontSize: 13)),
+              ],
+            ),
           );
-        },
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: const Color(0xFF1A4B7F),
-        unselectedItemColor: Colors.grey[400],
-        onTap: (int index) async {
-          if (index == 1) {
-            await Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ScanPage()),
-            );
-            return;
-          }
+        }
 
-          if (index == 3) {
-            await Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ProfilePage(
-                  authService: widget.authService,
-                  apiService: widget.apiService,
+        return FadeTransition(
+          opacity: _fadeAnimation,
+          child: Container(
+            decoration: const BoxDecoration(gradient: AppColors.dashboardBackgroundGradient),
+            child: Stack(
+              children: [
+                Positioned(
+                  top: -70,
+                  right: -50,
+                  child: _buildBackdropOrb(const Color(0xFFBFEAFF), 180, 180, 0.42),
                 ),
-              ),
-            );
-            return;
-          }
+                Positioned(
+                  top: 110,
+                  left: -60,
+                  child: _buildBackdropOrb(const Color(0xFFDDF5FF), 140, 140, 0.55),
+                ),
+                RefreshIndicator(
+                  onRefresh: () => controller.loadDashboardData(),
+                  color: skyBlue,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      // 1. CLEAN HEADER (BRIGHT BLUE WHITE THEME)
+                      SliverToBoxAdapter(
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(24, 60, 24, 32),
+                          decoration: BoxDecoration(
+                            gradient: AppColors.dashboardHeroGradient,
+                            borderRadius: const BorderRadius.only(
+                              bottomLeft: Radius.circular(32),
+                              bottomRight: Radius.circular(32),
+                            ),
+                            border: Border.all(color: AppColors.border.withValues(alpha: 0.55)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primaryBlue.withValues(alpha: 0.08),
+                                blurRadius: 24,
+                                offset: const Offset(0, 12),
+                              ),
+                            ],
+                          ),
+                          child: GreetingHeader(controller: controller),
+                        ),
+                      ),
 
-          setState(() => _selectedIndex = index);
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Dashboard'),
-          BottomNavigationBarItem(icon: Icon(Icons.qr_code_2), label: 'Scan'),
-          BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Riwayat'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profil'),
+                      // 2. FLOATING STATUS CARD
+                      SliverToBoxAdapter(
+                        child: Transform.translate(
+                          offset: const Offset(0, -24),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: SlideTransition(
+                              position: _slideAnimation,
+                              child: StatusCard(controller: controller),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      if (controller.error != null)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                            child: _buildErrorBanner(context, controller),
+                          ),
+                        ),
+
+                      // 3. MAIN CONTENT
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 100),
+                        sliver: SliverList(
+                          delegate: SliverChildListDelegate([
+                            _buildSectionTitle('Menu Utama'),
+                            const SizedBox(height: 16),
+                            _buildQuickActions(context, skyBlue),
+                            const SizedBox(height: 32),
+                            _buildAttendanceScore(controller, skyBlue),
+                            const SizedBox(height: 32),
+                            _buildSectionTitle('Aktivitas Terbaru'),
+                            const SizedBox(height: 16),
+                            _buildRecentHistory(controller, skyBlue),
+                          ]),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+      bottomNavigationBar: _buildBottomNav(skyBlue),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(
+      title,
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B), letterSpacing: 0.4),
+    );
+  }
+
+  Widget _buildErrorBanner(BuildContext context, DashboardController controller) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7ED),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFFCD34D).withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.warning_amber_rounded, color: Color(0xFFD97706)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Data dashboard belum sepenuhnya dimuat',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF92400E),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  controller.error!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: Color(0xFFB45309),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: controller.loadDashboardData,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Coba Lagi'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFD97706),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildDashboard(BuildContext context, DashboardController controller) {
-    return RefreshIndicator(
-      onRefresh: () => controller.loadDashboardData(),
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [const Color(0xFF1A4B7F), const Color(0xFF2E5FA3)],
-                ),
-              ),
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-              child: _buildGreetingHeader(controller),
+  Widget _buildQuickActions(BuildContext context, Color color) {
+    return SizedBox(
+      height: 88,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ActionCard(
+              icon: Icons.qr_code_scanner_rounded,
+              label: 'Scan QR',
+              onTap: () => _navigateToPage(const ScanPage(), 1),
+              color: color,
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.all(24),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                _buildAttendanceStatusCard(controller),
-                const SizedBox(height: 20),
-                _buildQuickActionsSection(context),
-                const SizedBox(height: 20),
-                _buildInfoSection(),
-                const SizedBox(height: 20),
-                _buildRecentHistorySection(controller),
-                const SizedBox(height: 24),
-              ]),
+          const SizedBox(width: 16),
+          Expanded(
+            child: ActionCard(
+              icon: Icons.history_rounded,
+              label: 'Riwayat',
+              onTap: () => _navigateToPage(const HistoryPage(), 2),
+              color: const Color(0xFF6366F1), // Indigo
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: ActionCard(
+              icon: Icons.person_rounded,
+              label: 'Profil',
+              onTap: () => _navigateToPage(ProfilePage(authService: widget.authService, apiService: widget.apiService), 3),
+              color: const Color(0xFFF59E0B), // Amber
             ),
           ),
         ],
@@ -202,207 +328,267 @@ class _DashboardViewState extends State<_DashboardView> with TickerProviderState
     );
   }
 
-  Widget _buildGreetingHeader(DashboardController controller) {
-    final userName = controller.userData?.name ?? 'Siswa';
-    final kelas = controller.userData?.kelas ?? '-';
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildAttendanceScore(DashboardController controller, Color color) {
+    final scoreData = controller.attendanceScore;
+    if (scoreData == null) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFFEAF7FF)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryBlue.withValues(alpha: 0.22),
+            blurRadius: 22,
+            offset: const Offset(0, 12),
+          )
+        ],
+      ),
+      child: Row(
+        children: [
+          Stack(
+            alignment: Alignment.center,
             children: [
-              const Text('Halo,', style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.w500)),
-              const SizedBox(height: 4),
-              Text(userName, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white)),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(25),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withAlpha(50)),
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: CircularProgressIndicator(
+                  value: scoreData.score / 100,
+                  strokeWidth: 6,
+                    backgroundColor: Colors.white.withValues(alpha: 0.2),
+                    color: Colors.white,
                 ),
-                child: Text('Kelas $kelas',
-                    style: TextStyle(fontSize: 12, color: Colors.white.withAlpha(220), fontWeight: FontWeight.w500)),
+              ),
+              Text(
+                '${scoreData.score.toInt()}%',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+            ],
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Skor Kehadiran', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(
+                  'Rank: ${scoreData.tier}',
+                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.auto_awesome, color: Color(0xFFFBBF24), size: 24),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecentHistory(DashboardController controller, Color color) {
+    final history = controller.todayHistory;
+    if (history.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(40),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.grey[100]!),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.history_toggle_off_rounded, size: 54, color: Colors.grey[200]),
+            const SizedBox(height: 16),
+            Text('Belum ada aktivitas presensi', style: TextStyle(color: Colors.grey[400], fontSize: 14)),
+          ],
+        ),
+      );
+    }
+    return Column(
+      children: history.take(3).map((item) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: HistoryItem(item: item),
+      )).toList(),
+    );
+  }
+
+  Widget _buildBottomNav(Color color) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Colors.white, Color(0xFFF5FAFF)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primaryBlue.withValues(alpha: 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              _buildNavItem(
+                index: 0,
+                icon: Icons.grid_view_rounded,
+                label: 'Home',
+                activeColor: color,
+                onTap: () async {
+                  _updateNavigation(0);
+                },
+              ),
+              _buildNavItem(
+                index: 1,
+                icon: Icons.qr_code_scanner_rounded,
+                label: 'Scan',
+                activeColor: color,
+                onTap: () async {
+                  await _navigateToPage(const ScanPage(), 1);
+                },
+              ),
+              _buildNavItem(
+                index: 2,
+                icon: Icons.history_rounded,
+                label: 'Riwayat',
+                activeColor: color,
+                onTap: () async {
+                  await _navigateToPage(const HistoryPage(), 2);
+                },
+              ),
+              _buildNavItem(
+                index: 3,
+                icon: Icons.person_outline_rounded,
+                label: 'Profil',
+                activeColor: color,
+                onTap: () async {
+                  await _navigateToPage(ProfilePage(authService: widget.authService, apiService: widget.apiService), 3);
+                },
               ),
             ],
           ),
         ),
-        Container(
-          width: 80,
-          height: 80,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withAlpha(25),
-            border: Border.all(color: Colors.white.withAlpha(100), width: 2),
-          ),
-          child: Center(
-            child: Text(_getInitial(userName),
-                style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white)),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAttendanceStatusCard(DashboardController controller) {
-    final status = controller.todayStatus;
-    final statusColor = status?.getStatusColor() ?? Colors.grey;
-    final statusLabel = status?.getStatusLabel() ?? 'Memuat...';
-    final statusIcon = status?.getStatusIcon() ?? Icons.help;
-
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [statusColor, statusColor.withAlpha(220)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: statusColor.withAlpha(100), blurRadius: 16, offset: const Offset(0, 8))],
-      ),
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          Text('Status Presensi Hari Ini', style: TextStyle(fontSize: 13, color: Colors.white.withAlpha(200), fontWeight: FontWeight.w500)),
-          const SizedBox(height: 20),
-          Icon(statusIcon, size: 56, color: Colors.white),
-          const SizedBox(height: 16),
-          Text(statusLabel, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white)),
-        ],
       ),
     );
   }
 
-  Widget _buildQuickActionsSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Aksi Cepat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(child: _buildActionCard(Icons.qr_code_2, 'Scan QR', () async => await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ScanPage())), const Color(0xFF2196F3))),
-            const SizedBox(width: 12),
-            Expanded(child: _buildActionCard(Icons.history, 'Riwayat', () => setState(() => _selectedIndex = 2), const Color(0xFF4CAF50))),
-            const SizedBox(width: 12),
-            Expanded(child: _buildActionCard(Icons.person, 'Profil', () async => await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProfilePage(authService: widget.authService, apiService: widget.apiService))), const Color(0xFFFF9800))),
-          ],
-        ),
-      ],
-    );
-  }
+  Widget _buildNavItem({
+    required int index,
+    required IconData icon,
+    required String label,
+    required Color activeColor,
+    required Future<void> Function() onTap,
+  }) {
+    final bool isSelected = _selectedIndex == index;
+    final bool isPressed = _pressedNavIndex == index;
 
-  Widget _buildActionCard(IconData icon, String label, VoidCallback onTap, Color color) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [color, color.withAlpha(220)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: color.withAlpha(100), blurRadius: 12, offset: const Offset(0, 4))],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [Icon(icon, color: Colors.white, size: 28), const SizedBox(height: 8), Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white))],
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressedNavIndex = index),
+        onTapCancel: () => setState(() => _pressedNavIndex = null),
+        onTapUp: (_) async {
+          setState(() => _pressedNavIndex = null);
+          await onTap();
+        },
+        child: AnimatedScale(
+          scale: isPressed ? 0.96 : 1.0,
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            padding: EdgeInsets.symmetric(vertical: isSelected ? 10 : 8),
+            decoration: BoxDecoration(
+              color: isSelected ? activeColor.withValues(alpha: 0.08) : Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoSection() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: const Color(0xFFF3F4F6), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.grey[200]!)),
-      child: Row(
-        children: [
-          Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFF2196F3).withAlpha(50), borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.info_outline, color: Color(0xFF2196F3), size: 22)),
-          const SizedBox(width: 12),
-          Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Presensi Terbuka', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black87)),
-                const SizedBox(height: 2),
-                Text('Presensi akan terbuka saat guru memulai sesi', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: isSelected
+                        ? LinearGradient(
+                            colors: [AppColors.primaryBlue, AppColors.primaryBlueLight],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          )
+                        : null,
+                    color: isSelected ? null : Colors.transparent,
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: AppColors.primaryBlue.withValues(alpha: 0.22),
+                              blurRadius: 12,
+                              offset: const Offset(0, 6),
+                            ),
+                          ]
+                        : [],
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 22,
+                    color: isSelected ? Colors.white : AppColors.textHint,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? AppColors.primaryBlueDark : AppColors.textHint,
+                  ),
+                  child: Text(label),
+                ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildRecentHistorySection(DashboardController controller) {
-    final history = controller.recentHistory;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Riwayat Terbaru', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
-        const SizedBox(height: 16),
-        if (history.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(32),
-            decoration: BoxDecoration(color: Colors.grey[50], borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.grey[200]!)),
-            child: Center(
-              child: Column(children: [
-                Icon(Icons.history, size: 48, color: Colors.grey[300]),
-                const SizedBox(height: 12),
-                Text('Belum ada riwayat presensi', style: TextStyle(color: Colors.grey[600], fontSize: 14)),
-              ]),
-            ),
-          )
-        else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: history.length > 5 ? 5 : history.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
-            itemBuilder: (context, index) => _buildHistoryItemCard(history[index]),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildHistoryItemCard(AttendanceHistory item) {
-    final statusColor = item.getStatusColor();
-    final statusLabel = item.getStatusLabel();
-    final statusIcon = item.getStatusIcon();
+  Widget _buildBackdropOrb(Color color, double width, double height, double opacity) {
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.grey[50], borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.grey[200]!, width: 1)),
-      child: Row(
-        children: [
-          Container(width: 36, height: 36, decoration: BoxDecoration(color: statusColor.withAlpha(50), borderRadius: BorderRadius.circular(8)), child: Icon(statusIcon, color: statusColor, size: 18)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.date, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black87)),
-                const SizedBox(height: 2),
-                Text('Status: ${item.status}', style: TextStyle(fontSize: 11, color: Colors.grey[600])),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: statusColor.withAlpha(50), borderRadius: BorderRadius.circular(8)),
-            child: Text(statusLabel, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor)),
-          ),
-        ],
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [color.withValues(alpha: opacity), color.withValues(alpha: 0.0)],
+          stops: const [0.0, 1.0],
+        ),
       ),
     );
-  }
-
-  String _getInitial(String name) {
-    if (name.isEmpty) return '?';
-    final parts = name.split(' ');
-    return parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : name[0].toUpperCase();
   }
 }
-

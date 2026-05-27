@@ -13,11 +13,11 @@ class LoginController extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Future<bool> login({required String nis, required String password}) async {
-    final String trimmedNis = nis.trim();
+  Future<bool> login({required String identifier, required String password}) async {
+    final String trimmedIdentifier = identifier.trim();
 
-    if (trimmedNis.isEmpty) {
-      _errorMessage = 'NIS tidak boleh kosong';
+    if (trimmedIdentifier.isEmpty) {
+      _errorMessage = 'NISN/email tidak boleh kosong';
       notifyListeners();
       return false;
     }
@@ -32,18 +32,14 @@ class LoginController extends ChangeNotifier {
     _setLoading(true);
 
     try {
-      debugPrint(' Login attempt: NIS=$trimmedNis');
-      await _authService.login(nis: trimmedNis, password: password);
-      debugPrint('✅ Login success');
+      await _authService.login(identifier: trimmedIdentifier, password: password);
       return true;
     } on AuthException catch (e) {
-      debugPrint('❌ AuthException: ${e.message}');
       _errorMessage = e.message;
       return false;
     } catch (e) {
       // Catch unexpected errors untuk debugging
       final String errorMsg = 'Terjadi kesalahan: ${e.toString()}';
-      debugPrint('❌ Unexpected error: $errorMsg');
       _errorMessage = errorMsg;
       return false;
     } finally {

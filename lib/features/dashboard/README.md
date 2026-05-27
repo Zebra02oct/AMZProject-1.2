@@ -1,65 +1,5 @@
-# Dashboard Siswa - Dokumentasi
 
-## Overview
-Halaman dashboard adalah halaman utama yang dilihat siswa setelah login. Dashboard menampilkan:
-- Greeting personal dengan nama siswa
-- Status presensi hari ini
-- Tombol scan QR untuk presensi
-- Riwayat presensi terakhir (5 hari)
-- Bottom navigation untuk navigasi ke halaman lain
-
-## Struktur File
-
-```
-lib/features/dashboard/
-├── dashboard_page.dart      # UI dan layout utama dashboard
-├── dashboard_controller.dart # State management dengan ChangeNotifier
-├── dashboard_service.dart   # Service untuk API calls
-```
-
-## Architecture & Flow
-
-### 1. dashboard_service.dart
-Service layer untuk handling semua API calls terkait dashboard.
-
-**Classes:**
-- `DashboardException` - Custom exception untuk error handling
-- `UserData` - Model data user (id, name, kelas, nis)
-- `AttendanceStatus` - Model status presensi hari ini
-- `AttendanceHistory` - Model riwayat presensi
-- `DashboardService` - Service untuk fetch data dari API
-
-**API Endpoints yang diperlukan:**
-```
-GET /me
-Response: {
-  "data": {
-    "id": 1,
-    "name": "Ilan",
-    "kelas": "10A",
-    "nis": "12345"
-  }
-}
-
-GET /attendance/today
-Response: {
-  "data": {
-    "status": "hadir", // hadir, terlambat, tidak_hadir, belum_presensi
-    "date": "2026-03-25"
-  }
-}
-
-GET /attendance/history?limit=5
-Response: {
-  "data": [
-    {
-      "date": "2026-03-25",
-      "status": "hadir"
-    },
-    ...
-  ]
-}
-```
+[Dashboard README telah dihapus atas permintaan pemilik proyek. Backup disimpan di docs_backup/dashboard_README_backup.md]
 
 ### 2. dashboard_controller.dart
 State management menggunakan `ChangeNotifier` dari Provider package.
@@ -84,13 +24,11 @@ DashboardPage (StatelessWidget)
     ├── Provider<DashboardService>
     └── ChangeNotifierProvider<DashboardController>
         └── _DashboardView (StatefulWidget)
-            ├── AppBar
-            ├── Body
-            │   ├── _buildHeader() - Greeting + Kelas
-            │   ├── _buildAttendanceStatusCard() - Status hari ini
-            │   ├── _buildScanQRButton() - Tombol utama
-            │   ├── _buildInfoBox() - Info helper
-            │   └── _buildRecentHistory() - Riwayat presensi
+            ├── Header gradient + GreetingHeader
+            ├── StatusCard floating di atas body
+            ├── _buildQuickActions() - ActionCard untuk Scan QR, Riwayat, Profil
+            ├── _buildAttendanceScore() - Skor kehadiran
+            ├── _buildRecentHistory() - Riwayat presensi terbaru
             └── BottomNavigationBar
 ```
 
@@ -120,7 +58,7 @@ Sistem mengenali 4 status presensi:
 - Button full-width dengan background deepPurple
 - Icon: qr_code_2
 - Text: "Scan QR Presensi"
-- TODO: Navigate ke halaman scan QR
+- Saat ini diganti dengan `ActionCard` pada section Menu Utama dan navigasi ke `ScanPage`
 
 ### 4. Info Box
 - Blue background dengan border
@@ -154,12 +92,7 @@ Menggunakan Provider dengan pattern:
 ## Pull-to-Refresh
 
 Dashboard support pull-to-refresh untuk reload data:
-```dart
-RefreshIndicator(
-  onRefresh: () => controller.loadDashboardData(),
-  ...
-)
-```
+Gunakan `RefreshIndicator` dengan `onRefresh: () => controller.loadDashboardData()`.
 
 ## Persiapan untuk Feature Selanjutnya
 
@@ -185,18 +118,12 @@ Widget tests untuk:
 ## Cara Menggunakan
 
 Untuk menampilkan dashboard:
-```dart
-Navigator.of(context).push(
-  MaterialPageRoute<void>(
-    builder: (_) => DashboardPage(authService: authService),
-  ),
-);
-```
+Panggil `DashboardPage(authService: authService, apiService: apiService)` saat melakukan navigasi dari auth gate atau halaman sebelumnya.
 
 Dashboard akan otomatis:
 1. Load user data dari /me
-2. Load status presensi dari /attendance/today
-3. Load riwayat dari /attendance/history
+2. Load status presensi dari /siswa/presensi/today
+3. Load riwayat dari /siswa/presensi/history?limit=5
 4. Display data dengan error handling
 
 Semua data di-cache dalam controller, tinggal panggil `loadDashboardData()` untuk refresh.

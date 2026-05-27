@@ -1,73 +1,59 @@
 // lib/services/location_service.dart
-// GPS location service menggunakan Geolocator
+// GPS LOCATION: DINONAKTIFKAN
+// Untuk pengembangan user meminta GPS dinonaktifkan.
+// File ini tetap mempertahankan API surface sehingga pemanggil tidak perlu diubah banyak.
 
-import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart';
+import 'dart:async';
+import 'dart:math' as math;
+
+/// Sederhana model lokasi internal (menggantikan Position dari geolocator)
+class LocationData {
+  final double latitude;
+  final double longitude;
+
+  const LocationData({required this.latitude, required this.longitude});
+
+  @override
+  String toString() => 'LocationData(lat: $latitude, lon: $longitude)';
+}
 
 class LocationService {
-  /// Get current device location
-  static Future<Position?> getCurrentLocation() async {
-    try {
-      // Check if location services are enabled
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        debugPrint('Location services are disabled.');
-        return null;
-      }
-
-      // Check permission status
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        // Request permission
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          debugPrint('Location permissions are denied');
-          return null;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        debugPrint('Location permissions are permanently denied');
-        return null;
-      }
-
-      // Get current position
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
-      return position;
-    } catch (e) {
-      debugPrint('Error getting location: $e');
-      return null;
-    }
+  /// LOCATION DISABLED
+  /// Return null to indicate location not available. Keep signature async for compatibility.
+  static Future<LocationData?> getCurrentLocation() async {
+    return null;
   }
 
-  /// Stream location updates
-  static Stream<Position> getLocationStream({
-    LocationAccuracy accuracy = LocationAccuracy.high,
-    int distanceFilter = 10, // meters
+  /// Stream of location updates - since GPS disabled, return an empty stream that never emits.
+  static Stream<LocationData> getLocationStream({
+    // kept parameters for API compatibility
+    int distanceFilter = 10,
   }) {
-    return Geolocator.getPositionStream(
-      locationSettings: LocationSettings(
-        accuracy: accuracy,
-        distanceFilter: distanceFilter,
-      ),
-    );
+    return const Stream<LocationData>.empty();
   }
 
-  /// Calculate distance between two points in meters
+  /// Distance calculation kept (pure function) - useful if app wants to compute distances
+  /// between two known coordinates. This does not require geolocator.
   static double calculateDistance(
     double startLatitude,
     double startLongitude,
     double endLatitude,
     double endLongitude,
   ) {
-    return Geolocator.distanceBetween(
-      startLatitude,
-      startLongitude,
-      endLatitude,
-      endLongitude,
-    );
+    // Haversine formula
+    const double toRad = math.pi / 180.0;
+    final double dLat = (endLatitude - startLatitude) * toRad;
+    final double dLon = (endLongitude - startLongitude) * toRad;
+    final double lat1 = startLatitude * toRad;
+    final double lat2 = endLatitude * toRad;
+
+    final double a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1) * math.cos(lat2) * math.sin(dLon / 2) * math.sin(dLon / 2);
+    final double c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+    const double earthRadius = 6371000; // meters
+    return earthRadius * c;
   }
 }
+
+
 

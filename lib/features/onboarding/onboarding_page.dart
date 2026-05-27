@@ -5,6 +5,7 @@ import '../auth/login_page.dart';
 import '../../services/api_service.dart';
 import '../auth/auth_service.dart';
 import '../welcome/welcome_page.dart';
+import '../../core/app_colors.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({
@@ -88,15 +89,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: List.generate(
                       3,
-                      (index) => Container(
+                      (index) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeInOut,
                         margin: const EdgeInsets.symmetric(horizontal: 6),
                         width: _currentPage == index ? 32 : 8,
                         height: 8,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(4),
                           color: _currentPage == index
-                              ? const Color(0xFFC41E3A) // Merah
-                              : const Color(0xFFD4A574).withAlpha(100), // Emas light
+                              ? AppColors.primaryBlue
+                              : AppColors.primaryBlueLight.withAlpha(100),
                         ),
                       ),
                     ),
@@ -128,46 +131,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
                       // Next/Get Started Button
                       if (_currentPage < 2)
-                        ElevatedButton(
-                          onPressed: () {
-                            _pageController.nextPage(
-                              duration: const Duration(milliseconds: 400),
-                              curve: Curves.easeInOut,
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFC41E3A), // Merah
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 32,
-                              vertical: 12,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Selanjutnya',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              Icon(Icons.arrow_forward, size: 16),
-                            ],
-                          ),
-                        )
-                      else
-                        Container(
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               colors: [
-                                Color(0xFFC41E3A),
-                                Color(0xFFE63946),
+                                AppColors.primaryBlueLight,
+                                AppColors.primaryBlue,
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
@@ -175,7 +146,61 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             borderRadius: BorderRadius.circular(8),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFC41E3A).withAlpha(100),
+                                color: AppColors.primaryBlue.withAlpha(100),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                _pageController.nextPage(
+                                  duration: const Duration(milliseconds: 500),
+                                  curve: Curves.easeInOut,
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(8),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 32,
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: const [
+                                    Text(
+                                      'Selanjutnya',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8),
+                                    Icon(Icons.arrow_forward, size: 16),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                AppColors.primaryBlueLight,
+                                AppColors.primaryBlue,
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primaryBlue.withAlpha(100),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
@@ -290,13 +315,13 @@ class __WelcomePageState extends State<_WelcomePage> with TickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF1A4B7F), // Biru
-            Color(0xFF2E5FA3),
+            AppColors.primaryBlue,
+            AppColors.primaryBlueDark,
           ],
         ),
       ),
@@ -327,7 +352,7 @@ class __WelcomePageState extends State<_WelcomePage> with TickerProviderStateMix
                     child: const Icon(
                       Icons.waving_hand,
                       size: 70,
-                      color: Color(0xFFD4A574), // Emas
+                      color: AppColors.primaryBlueLight,
                     ),
                   ),
                 ),
@@ -433,13 +458,13 @@ class __QrCodeFeaturePageState extends State<_QrCodeFeaturePage>
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [
-            Color(0xFF1A4B7F),
-            Color(0xFF0F2E52),
+            AppColors.primaryBlue,
+            AppColors.primaryBlueDark,
           ],
         ),
       ),
@@ -516,14 +541,14 @@ class __QrCodeFeaturePageState extends State<_QrCodeFeaturePage>
                                         height: 80,
                                         decoration: BoxDecoration(
                                           border: Border.all(
-                                            color: const Color(0xFFC41E3A),
+                                            color: AppColors.primaryBlueLight,
                                             width: 2,
                                           ),
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                         child: Icon(
                                           Icons.qr_code_2,
-                                          color: const Color(0xFFC41E3A),
+                                          color: AppColors.primaryBlueLight,
                                           size: 50,
                                         ),
                                       ),
@@ -551,9 +576,9 @@ class __QrCodeFeaturePageState extends State<_QrCodeFeaturePage>
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                const Color(0xFFC41E3A).withAlpha(0),
-                                const Color(0xFFC41E3A),
-                                const Color(0xFFC41E3A).withAlpha(0),
+                                AppColors.primaryBlueLight.withAlpha(0),
+                                AppColors.primaryBlueLight,
+                                AppColors.primaryBlueLight.withAlpha(0),
                               ],
                             ),
                           ),
@@ -655,13 +680,13 @@ class __GpsFeaturePageState extends State<_GpsFeaturePage>
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0xFF1A4B7F),
-            Color(0xFF0F2E52),
+            AppColors.primaryBlue,
+            AppColors.primaryBlueDark,
           ],
         ),
       ),
@@ -686,12 +711,12 @@ class __GpsFeaturePageState extends State<_GpsFeaturePage>
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          const Color(0xFF2E5FA3).withAlpha(100),
-                          const Color(0xFF1A4B7F).withAlpha(200),
+                          AppColors.primaryBlueLight.withAlpha(100),
+                          AppColors.primaryBlueDark.withAlpha(200),
                         ],
                       ),
                       border: Border.all(
-                        color: const Color(0xFFD4A574).withAlpha(100),
+                        color: AppColors.primaryBlueLight.withAlpha(100),
                         width: 2,
                       ),
                     ),
@@ -715,15 +740,15 @@ class __GpsFeaturePageState extends State<_GpsFeaturePage>
                     height: 60,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         colors: [
-                          Color(0xFFC41E3A),
-                          Color(0xFFE63946),
+                          AppColors.primaryBlueLight,
+                          AppColors.primaryBlue,
                         ],
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFC41E3A).withAlpha(100),
+                          color: AppColors.primaryBlue.withAlpha(100),
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         ),
@@ -753,7 +778,7 @@ class __GpsFeaturePageState extends State<_GpsFeaturePage>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: const Color(0xFFC41E3A)
+                            color: AppColors.primaryBlue
                                 .withAlpha((255 * (1 - delayedProgress)).toInt()),
                             width: 2,
                           ),
@@ -811,7 +836,7 @@ class _GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFD4A574).withAlpha(50)
+      ..color = AppColors.primaryBlueLight.withAlpha(50)
       ..strokeWidth = 1;
 
     const gridSize = 20.0;

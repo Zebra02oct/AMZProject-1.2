@@ -14,14 +14,20 @@ import 'package:fluterproject/main.dart';
 
 void main() {
   testWidgets('Shows login page when there is no saved token', (WidgetTester tester) async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'has_seen_onboarding': true,
+    });
 
     final apiService = ApiService();
     await tester.pumpWidget(MyApp(authService: AuthService(apiService: apiService), apiService: apiService));
     await tester.pumpAndSettle();
 
-    expect(find.text('Presensi Siswa'), findsOneWidget);
+    expect(find.text('Mulai Sekarang'), findsOneWidget);
+    await tester.tap(find.text('Mulai Sekarang'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('QuickPresence'), findsOneWidget);
+    expect(find.text('Masuk untuk melanjutkan'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
-    expect(find.text('Versi 1.0'), findsOneWidget);
   });
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../dashboard/dashboard_page.dart';
 import '../../services/api_service.dart';
+import '../../core/app_colors.dart';
 import 'auth_service.dart';
 import 'login_controller.dart';
 
@@ -35,8 +36,10 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
   late TextEditingController _passwordController;
   late AnimationController _fadeController;
   late AnimationController _slideController;
+  late AnimationController _scaleController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
+  late Animation<double> _scaleAnimation;
   bool _obscurePassword = true;
   @override
   void initState() {
@@ -57,9 +60,17 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
     _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
       CurvedAnimation(parent: _slideController, curve: Curves.easeOut),
     );
+    _scaleController = AnimationController(
+      duration: const Duration(milliseconds: 700),
+      vsync: this,
+    );
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(parent: _scaleController, curve: Curves.easeOut),
+    );
     _fadeController.forward();
     Future.delayed(const Duration(milliseconds: 200), () {
       _slideController.forward();
+      _scaleController.forward();
     });
   }
   @override
@@ -68,6 +79,7 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
     _passwordController.dispose();
     _fadeController.dispose();
     _slideController.dispose();
+    _scaleController.dispose();
     super.dispose();
   }
   Future<void> _onLoginTap(BuildContext context) async {
@@ -75,7 +87,7 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
     final AuthService authService = context.read<AuthService>();
     final LoginController controller = context.read<LoginController>();
     final bool isSuccess = await controller.login(
-      nis: _nisController.text,
+      identifier: _nisController.text,
       password: _passwordController.text,
     );
     if (!mounted || !isSuccess) {
@@ -96,8 +108,8 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF1A4B7F),
-              const Color(0xFF2E5FA3),
+              AppColors.primaryBlue,
+              AppColors.primaryBlueDark,
             ],
           ),
         ),
@@ -126,16 +138,18 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
-                                  Container(
-                                    padding: const EdgeInsets.all(20),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Colors.white.withAlpha(25),
-                                      border: Border.all(
-                                        color: Colors.white.withAlpha(50),
-                                        width: 2,
+                                  ScaleTransition(
+                                    scale: _scaleAnimation,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(20),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Colors.white.withAlpha(25),
+                                        border: Border.all(
+                                          color: Colors.white.withAlpha(50),
+                                          width: 2,
+                                        ),
                                       ),
-                                    ),
                                     child: Image.asset(
                                       'assets/images/school_logo.png',
                                       width: 80,
@@ -157,6 +171,7 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
                                         );
                                       },
                                     ),
+                                  ),
                                   ),
                                   const SizedBox(height: 32),
                                   ShaderMask(
@@ -190,10 +205,10 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
                                   const SizedBox(height: 40),
                                   _buildTextField(
                                     controller: _nisController,
-                                    label: 'NIS',
-                                    hint: 'Masukkan NIS Anda',
+                                    label: 'NISN / Email',
+                                    hint: 'Masukkan NISN atau email Anda',
                                     icon: Icons.person_outline,
-                                    keyboardType: TextInputType.number,
+                                    keyboardType: TextInputType.emailAddress,
                                     onChanged: (_) => controller.clearError(),
                                   ),
                                   const SizedBox(height: 16),
@@ -226,10 +241,10 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
                                         vertical: 12,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFE63946).withAlpha(200),
+                                        color: AppColors.error.withAlpha(200),
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                          color: const Color(0xFFE63946),
+                                          color: AppColors.error,
                                           width: 1,
                                         ),
                                       ),
@@ -258,10 +273,10 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
                                   const SizedBox(height: 28),
                                   Container(
                                     decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
+                                      gradient: LinearGradient(
                                         colors: [
-                                          Color(0xFFC41E3A),
-                                          Color(0xFFE63946),
+                                          AppColors.primaryBlueLight,
+                                          AppColors.primaryBlue,
                                         ],
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
@@ -269,7 +284,7 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
                                       borderRadius: BorderRadius.circular(12),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: const Color(0xFFC41E3A).withAlpha(100),
+                                          color: AppColors.primaryBlue.withAlpha(100),
                                           blurRadius: 20,
                                           offset: const Offset(0, 8),
                                         ),
@@ -325,7 +340,7 @@ class _LoginViewState extends State<_LoginView> with TickerProviderStateMixin {
                                   ),
                                   const SizedBox(height: 24),
                                   Text(
-                                    'Gunakan NIS dan password sekolah Anda',
+                                    'Gunakan NISN atau email dan password sekolah Anda',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 12,
