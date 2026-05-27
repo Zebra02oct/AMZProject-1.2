@@ -136,7 +136,7 @@ class _WelcomePageState extends State<WelcomePage> with TickerProviderStateMixin
                                 ],
                               ).createShader(bounds),
                               child: const Text(
-                                'Selamat Datang!',
+                                'halo',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 36,
@@ -285,4 +285,3 @@ class _WelcomePageState extends State<WelcomePage> with TickerProviderStateMixin
     );
   }
 }
-

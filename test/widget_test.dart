@@ -23,6 +23,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mulai Sekarang'), findsOneWidget);
+    expect(find.text('halo'), findsOneWidget);
     await tester.tap(find.text('Mulai Sekarang'));
     await tester.pumpAndSettle();
 
